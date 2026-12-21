@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wesołych Świąt!</title>
+<meta name="description" content="Mam dla Ciebie małą niespodziankę.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c261d">
+
+<script>
+/* ╔══════════════════════════════════════════════════════════════╗
+   ║  TUTAJ WKLEJ SWOJE DANE – reszty pliku nie trzeba ruszać     ║
+   ╚══════════════════════════════════════════════════════════════╝ */
+
+// 1. LINK DO FILMU – wklej między cudzysłowy. Zadziała każdy z tych:
+//      "https://www.youtube.com/watch?v=XXXXXXXXXXX"   (także youtu.be i Shorts)
+//      "https://vimeo.com/123456789"
+//      "https://twoja-strona.pl/zyczenia.mp4"
+//      "zyczenia.mp4"   (plik leżący w tym samym folderze co ta strona)
+const LINK_DO_FILMU = "zyczenia.mp4";
+
+// 2. PODPIS NADAWCY w stopce
+const PODPIS = "Święty Mikołaj 🎅";
+
+// 3. FORMAT FILMU: "auto", "16:9" (poziomy), "9:16" (pionowy) lub np. "1:1"
+//    "auto" sam rozpoznaje proporcje MP4 i YouTube Shorts.
+//    Pionowy film z Vimeo lub zwykłego linku YouTube: ustaw "9:16".
+const FORMAT_FILMU = "auto";
+</script>
+
+<style>
+  :root {
+    --noc: #0c261d;
+    --swierk: #17402f;
+    --krem: #f5ecd9;
+    --zloto: #cfa960;
+    --ratio: 1.7778;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { background: var(--noc); -webkit-text-size-adjust: 100%; }
+  body {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    padding:
+      max(24px, env(safe-area-inset-top))
+      max(18px, env(safe-area-inset-right))
+      max(24px, env(safe-area-inset-bottom))
+      max(18px, env(safe-area-inset-left));
+    background: radial-gradient(120% 70% at 50% 42%, var(--swierk), var(--noc) 75%) no-repeat;
+    color: var(--krem);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Serif", serif;
+    text-align: center;
+  }
+
+  #snieg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  main {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+  h1 {
+    font-size: clamp(2.1rem, 10vw, 3.5rem);
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: -.01em;
+    text-wrap: balance;
+  }
+  .zaproszenie {
+    max-width: 24em;
+    margin: 14px 0 30px;
+    font-size: clamp(1.06rem, 4.5vw, 1.25rem);
+    line-height: 1.5;
+    text-wrap: balance;
+    opacity: .86;
+  }
+
+  /* Ramka: cienka złota linia, odstęp jak passe-partout, film w środku */
+  .ramka {
+    width: min(100%, 760px, calc(62vh * var(--ratio)));
+    width: min(100%, 760px, calc(62svh * var(--ratio)));
+    min-width: min(100%, 210px);
+    padding: 7px;
+    border: 1px solid var(--zloto);
+    border-radius: 24px;
+    background: var(--noc);
+    box-shadow: 0 22px 55px -18px rgba(0, 0, 0, .65);
+  }
+  .film {
+    position: relative;
+    aspect-ratio: var(--ratio);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #071912;
+  }
+  .film > video, .film > iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  .miejsce {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 16px;
+    line-height: 1.4;
+  }
+  .miejsce strong { color: var(--zloto); font-weight: 400; font-size: 1.2rem; }
+  .miejsce span { font-size: 1rem; opacity: .8; }
+
+  footer {
+    position: relative;
+    padding-top: 30px;
+    font-size: 1.06rem;
+    font-style: italic;
+    color: var(--zloto);
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+  <canvas id="snieg" aria-hidden="true"></canvas>
+
+  <main>
+    <h1>Wesołych Świąt!&nbsp;🎄</h1>
+    <p class="zaproszenie">Mam dla Ciebie małą niespodziankę – kliknij&nbsp;Play</p>
+    <div class="ramka"><div class="film" id="film"></div></div>
+  </main>
+
+  <footer id="podpis"></footer>
+
+<script>
+/* ---------- Film ---------- */
+(() => {
+  const film = document.getElementById("film");
+  const link = LINK_DO_FILMU.trim();
+  document.getElementById("podpis").textContent = PODPIS;
+
+  const proporcje = r => document.documentElement.style.setProperty("--ratio", r);
+  const reczny = /^(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)$/.exec(FORMAT_FILMU.trim());
+  if (reczny) proporcje(reczny[1] / reczny[2]);
+
+  function komunikat(tytul, opis) {
+    const d = document.createElement("div");
+    d.className = "miejsce";
+    const t = document.createElement("strong"), o = document.createElement("span");
+    t.textContent = tytul;
+    o.textContent = opis;
+    d.append(t, o);
+    film.replaceChildren(d);
+  }
+
+  function osadz(src) {
+    const f = document.createElement("iframe");
+    f.src = src;
+    f.title = "Film z życzeniami świątecznymi";
+    f.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture";
+    f.allowFullscreen = true;
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    film.replaceChildren(f);
+  }
+
+  if (!link) {
+    komunikat("Miejsce na Twój film", "Wklej link w polu LINK_DO_FILMU na początku pliku");
+    return;
+  }
+
+  const yt = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/.exec(link);
+  const vimeo = /vimeo\.com\/(?:video\/)?(\d+)(?:\/(\w+)|.*[?&]h=(\w+))?/.exec(link);
+
+  if (yt) {
+    if (!reczny && link.includes("/shorts/")) proporcje(9 / 16);
+    osadz(`https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0&playsinline=1`);
+  } else if (vimeo) {
+    const h = vimeo[2] || vimeo[3];
+    osadz(`https://player.vimeo.com/video/${vimeo[1]}?${h ? `h=${h}&` : ""}title=0&byline=0&portrait=0`);
+  } else {
+    const v = document.createElement("video");
+    v.controls = true;
+    v.playsInline = true;
+    v.preload = "metadata";
+    v.setAttribute("aria-label", "Film z życzeniami świątecznymi");
+    v.addEventListener("loadedmetadata", () => {
+      if (!reczny && v.videoWidth) proporcje(v.videoWidth / v.videoHeight);
+    });
+    v.addEventListener("error", () =>
+      komunikat("Nie udało się wczytać filmu", "Odśwież stronę i spróbuj ponownie"));
+    // #t=0.001 sprawia, że iPhone pokazuje pierwszą klatkę zamiast czarnego pola
+    v.src = link.includes("#") ? link : link + "#t=0.001";
+    film.replaceChildren(v);
+  }
+})();
+
+/* ---------- Śnieg ---------- */
+(() => {
+  const c = document.getElementById("snieg"), x = c.getContext("2d");
+  const spokojnie = matchMedia("(prefers-reduced-motion: reduce)");
+  let w = 0, h = 0, platki = [], poprz = 0, klatka = 0;
+
+  function rozmiar() {
+    const d = Math.min(devicePixelRatio || 1, 2), nowaW = c.clientWidth;
+    const nowe = nowaW !== w;
+    w = nowaW; h = c.clientHeight;
+    c.width = w * d; c.height = h * d;
+    x.setTransform(d, 0, 0, d, 0, 0);
+    x.fillStyle = "#f5ecd9";
+    // Nowe płatki tylko przy zmianie szerokości, nie gdy chowa się pasek adresu
+    if (nowe) platki = Array.from({ length: Math.min(80, Math.round(w / 9)) }, () => {
+      const b = Math.random();              // głębia: 0 = daleko, 1 = blisko
+      return { x: Math.random() * w, y: Math.random() * h, r: .7 + b * 1.7,
+               v: 12 + b * 24, a: .18 + b * .42, f: Math.random() * 6.28 };
+    });
+    rysuj(0, 0);
+  }
+
+  function rysuj(dt, t) {
+    x.clearRect(0, 0, w, h);
+    for (const p of platki) {
+      p.y += p.v * dt;
+      if (p.y > h + 4) { p.y = -4; p.x = Math.random() * w; }
+      x.globalAlpha = p.a;
+      x.beginPath();
+      x.arc(p.x + Math.sin(t / 2 + p.f) * 9, p.y, p.r, 0, 6.2832);
+      x.fill();
+    }
+  }
+
+  function petla(ms) {
+    rysuj(Math.min((ms - poprz) / 1000, .05), ms / 1000);
+    poprz = ms;
+    klatka = requestAnimationFrame(petla);
+  }
+  function start() {
+    cancelAnimationFrame(klatka);
+    if (!spokojnie.matches && !document.hidden) klatka = requestAnimationFrame(petla);
+  }
+
+  addEventListener("resize", rozmiar);
+  document.addEventListener("visibilitychange", start);
+  spokojnie.addEventListener?.("change", start);
+  rozmiar();
+  start();
+})();
+</script>
+</body>
+</html>
